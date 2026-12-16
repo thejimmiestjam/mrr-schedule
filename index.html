@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MRR Schedule</title>
+<meta name="description" content="Which week of the A B C D rotation it is, and who has the studio each day and night.">
+<meta name="apple-mobile-web-app-title" content="MRR">
+<meta name="application-name" content="MRR Schedule">
+<meta name="theme-color" content="#eceef2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1014" media="(prefers-color-scheme: dark)">
+<style>
+:root{ /* one phone column in the system font: a poster-size week letter over one week strip; thin bars are fixed shifts, round tokens are the slots that rotate */
+  --paper:#eceef2;--card:#f9fafb;--ink:#12151a;--muted:#626a78;--line:#d2d7df;
+  --whit:#2f62e6;--whit-on:#fff;--sam:#cf6f00;--sam-on:#1c1200;--tate:#b83f97;--tate-on:#fff;--cullen:#00805e;--cullen-on:#fff;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Helvetica Neue",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#0e1014;--card:#181b21;--ink:#eef0f3;--muted:#8d95a4;--line:#2a2f39;
+  --whit:#7396ff;--whit-on:#07122e;--sam:#ffae35;--sam-on:#1c1200;--tate:#f083d2;--tate-on:#2a0a22;--cullen:#33d6a5;--cullen-on:#02251b}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#0e1014;--card:#181b21;--ink:#eef0f3;--muted:#8d95a4;--line:#2a2f39;
+  --whit:#7396ff;--whit-on:#07122e;--sam:#ffae35;--sam-on:#1c1200;--tate:#f083d2;--tate-on:#2a0a22;--cullen:#33d6a5;--cullen-on:#02251b}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow-y:auto;background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.m-whit{--c:var(--whit);--on:var(--whit-on)}.m-sam{--c:var(--sam);--on:var(--sam-on)}.m-tate{--c:var(--tate);--on:var(--tate-on)}.m-cullen{--c:var(--cullen);--on:var(--cullen-on)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+
+<style>
+.app{max-width:440px;margin:0 auto;padding:14px 16px 24px;display:grid;gap:18px}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:34px}
+.mark{font:600 17px/1 var(--font);letter-spacing:-.01em}
+</style>
+<header class="top">
+  <span class="mark">MRR Schedule</span>
+</header>
+
+<style>
+.week{display:flex;align-items:flex-end;gap:16px;min-height:calc(clamp(9rem,46vw,12.5rem)*.74)}
+h1{margin:0;min-width:.62em;font:800 clamp(9rem,46vw,12.5rem)/.74 var(--font);letter-spacing:-.04em}
+.week p{margin:0 0 4px;display:grid;gap:5px}
+.week .lbl{font:400 13px/1.2 var(--font);color:var(--muted)}
+.week #range{font:600 17px/1.2 var(--font);letter-spacing:-.01em}
+</style>
+<section class="week" aria-live="polite">
+  <h1 id="letter" hidden></h1>
+  <p><span class="lbl" id="lbl">This week</span><span id="range"></span></p>
+</section>
+
+<style>
+.pick{display:flex;align-items:center;gap:8px}
+.nav{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.nav button{width:40px;height:32px;padding:0 0 3px;border:0;border-radius:999px;background:none;font:500 22px/1 var(--font);cursor:pointer}
+.nav input{width:136px;min-width:0;height:32px;margin:0;padding:0 4px;border:0;border-radius:999px;background:none;font:400 15px/32px var(--font);font-variant-numeric:tabular-nums;text-align:center;-webkit-appearance:none;appearance:none}
+.nav input::-webkit-date-and-time-value{text-align:center}
+.back{height:40px;margin-left:auto;padding:0 17px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:600 15px/1 var(--font);cursor:pointer}
+.back[hidden]{display:none}
+</style>
+<section class="pick" aria-label="Choose a week">
+  <div class="nav">
+    <button type="button" id="prev" aria-label="Previous week">&lsaquo;</button>
+    <input type="date" id="date" aria-label="Show the week of this date">
+    <button type="button" id="next" aria-label="Next week">&rsaquo;</button>
+  </div>
+  <button type="button" class="back" id="back" hidden>Today</button>
+</section>
+
+<style>
+.cal{display:grid;gap:8px;--lab:56px}
+.dow,.wk{display:grid;grid-template-columns:var(--lab) repeat(7,minmax(0,1fr))}
+.dow span{font:600 11px/1 var(--font);color:var(--muted);text-align:center}
+.dow .p{color:var(--ink)}
+.wk{position:relative;grid-template-rows:auto 46px 46px;align-items:center;justify-items:center;min-height:134px;padding:8px 0}
+.wk::before{content:"";position:absolute;top:0;bottom:0;right:0;left:calc(var(--lab) + (100% - var(--lab)) * 4 / 7);background:var(--card);border:1px solid var(--line);border-radius:18px}
+.wk > *{position:relative}
+.lab{justify-self:start;font:400 11px/1.2 var(--font);color:var(--muted);white-space:nowrap}
+.n{min-width:26px;margin-bottom:4px;padding:0 5px;border-radius:13px;font:400 15px/26px var(--font);font-variant-numeric:tabular-nums;text-align:center}
+.n.now{background:var(--ink);color:var(--paper);font-weight:600}
+.bar{display:block;width:62%;height:9px;border-radius:5px;background:var(--c)}
+.tok{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--c);color:var(--on);font:600 15px/1 var(--font)}
+.past{opacity:.38}
+.crew{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:14px;border-top:1px solid var(--line)}
+.crew span{display:flex;align-items:center;gap:6px;font:400 13px/1 var(--font)}
+.crew i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.note{margin:0;font:400 13px/1.4 var(--font);color:var(--muted)}
+.note:empty{display:none}
+</style>
+<section class="cal" aria-label="Schedule for the week">
+  <div class="dow" aria-hidden="true"><span></span><span>M</span><span>T</span><span>W</span><span>T</span><span class="p">F</span><span class="p">S</span><span class="p">S</span></div>
+  <div class="wk" id="wk"></div>
+</section>
+<footer class="crew" aria-label="Colors">
+  <span class="m-whit"><i></i>Whit</span><span class="m-sam"><i></i>Sam</span><span class="m-tate"><i></i>Tate</span><span class="m-cullen"><i></i>Cullen</span>
+</footer>
+<p class="note" id="note" role="status"></p>
+
+</main>
+
+<script id="logic">
+// The rota, with no page code. Weekday shifts never change. The four weekend slots move one step every week:
+// whoever has Friday night goes to Saturday day, then Saturday night, then Sunday day, then back to Friday night.
+// Tate can't do Sunday day, and Sam sits one step behind him, so the week Tate would land on Sunday the two trade:
+// Tate takes Saturday night and Sam takes Sunday day.
+const Studio = (() => {
+  const ZONE = "America/New_York";                   // weeks turn over at 12:00am Monday in this zone, whatever zone the phone is in
+  const START = [2026, 12, 28];                      // the Monday that begins the first Week A (its weekend is Jan 1-3, 2027)
+  const HOURS = ["6am–5pm", "5pm–6am"];    // the row labels: day shift, night shift
+  const NAMES = {whit:"Whit", sam:"Sam", tate:"Tate", cullen:"Cullen"};
+  const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const ORDER = ["whit","cullen","sam","tate"];      // Week A before the trade: Friday night, Saturday day, Saturday night, Sunday day
+  const BEFORE = ["sam","cullen","tate","whit"];     // the fixed weekend until the rotation starts
+  // Monday first: [day, night]. A number is one of the rotating slots, in the order above.
+  const GRID = [["sam","whit"],["sam","cullen"],["tate","cullen"],["whit","whit"],["cullen",0],[1,2],[3,"sam"]];
+
+  // A calendar date is a plain year-month-day with no clock or zone attached; it is held as a UTC midnight.
+  const wall = new Intl.DateTimeFormat("en-US",{timeZone:ZONE,year:"numeric",month:"2-digit",day:"2-digit"});
+  const date = (y,m,d) => new Date(Date.UTC(y,m-1,d));
+  const addDays = (d,n) => new Date(d.getTime()+n*864e5);
+  const mondayOf = d => addDays(d,-((d.getUTCDay()+6)%7));
+  const label = d => MONTHS[d.getUTCMonth()]+" "+d.getUTCDate();
+  const iso = d => d.toISOString().slice(0,10);
+  function parse(s){             // "2027-01-23" from the date picker; null if it isn't a real date
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""), d = m && date(+m[1],+m[2],+m[3]);
+    return d && iso(d) === s ? d : null;
+  }
+  function todayAt(ms){ const o = {}; wall.formatToParts(new Date(ms)).forEach(p => { o[p.type] = Number(p.value); }); return date(o.year,o.month,o.day); }
+  // Who has the four rotating slots in week k (0 = A), after the Sunday trade if it applies.
+  function weekend(k){
+    const who = [0,1,2,3].map(slot => ORDER[((slot-k)%4+4)%4]), trade = who[3] === "tate";
+    if (trade) { who[3] = who[2]; who[2] = "tate"; }
+    return {who, trade};
+  }
+  // Everything the page shows for the week that holds a given date. `today` marks today's column and dims what is past.
+  function week(anchor, today){
+    const monday = mondayOf(anchor), n = Math.round((monday-date(...START))/(7*864e5)), started = n >= 0, k = started ? n%4 : 0;
+    const end = started ? weekend(k) : {who:BEFORE, trade:false};
+    const days = GRID.map((pair,i) => {
+      const d = addDays(monday,i), cell = v => typeof v === "number" ? {who:end.who[v],prime:true} : {who:v,prime:false};
+      return {name:DAYS[i], num:d.getUTCDate(), today:d.getTime() === today.getTime(), past:d < today, day:cell(pair[0]), night:cell(pair[1])};
+    });
+    return {letter:started ? "ABCD"[k] : "", started, trade:end.trade, current:monday.getTime() === mondayOf(today).getTime(),
+      monday:iso(monday), range:label(monday)+" – "+label(addDays(monday,6)), days};
+  }
+  const weekAt = ms => week(todayAt(ms), todayAt(ms));
+  return {NAMES, HOURS, todayAt, week, weekAt, weekend, addDays, mondayOf, iso, parse};
+})();
+</script>
+
+<script>
+(() => {
+  const S = Studio, $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  let anchor = null, shown = "";       // anchor: a date in the week being looked at; null follows today
+  function mark(c, when, past) {
+    const n = c.prime ? el("span", "tok m-" + c.who, S.NAMES[c.who][0]) : el("i", "bar m-" + c.who);
+    if (past) n.classList.add("past");
+    n.setAttribute("role", "img"); n.setAttribute("aria-label", when + ": " + S.NAMES[c.who]);
+    return n;
+  }
+  function render() {
+    const today = S.todayAt(Date.now()), at = anchor || today, w = S.week(at, today), sig = JSON.stringify(w);
+    if ($("date") !== document.activeElement) $("date").value = S.iso(at);
+    if (sig === shown) return;
+    shown = sig;
+    $("letter").textContent = w.letter; $("letter").hidden = !w.started; $("letter").setAttribute("aria-label", "Week " + w.letter);
+    $("lbl").textContent = w.current ? "This week" : "Week of";
+    $("range").textContent = w.range;
+    $("back").hidden = w.current;
+    const wk = $("wk"); wk.textContent = "";
+    wk.append(el("span", "lab"));                                 // row 1: the dates
+    w.days.forEach(d => {
+      const num = el("span", "n" + (d.today ? " now" : ""), d.num);
+      if (d.today) num.setAttribute("aria-label", "Today, " + d.name + " " + d.num);
+      wk.append(num);
+    });
+    wk.append(el("span", "lab", S.HOURS[0]));                     // row 2: day shift
+    w.days.forEach(d => wk.append(mark(d.day, d.name + " " + d.num + " day", d.past)));
+    wk.append(el("span", "lab", S.HOURS[1]));                     // row 3: night shift
+    w.days.forEach(d => wk.append(mark(d.night, d.name + " " + d.num + " night", d.past)));
+    $("note").textContent = w.started ? "" : "This is the current schedule. The rotation starts as Week A with the Jan 1–3 weekend.";
+  }
+  const step = n => { anchor = S.addDays(S.mondayOf(anchor || S.todayAt(Date.now())), 7 * n); render(); };
+  $("prev").addEventListener("click", () => step(-1));
+  $("next").addEventListener("click", () => step(1));
+  $("back").addEventListener("click", () => { anchor = null; render(); });
+  $("date").addEventListener("change", e => { const d = S.parse(e.target.value); if (d) { anchor = d; render(); } });
+  $("date").addEventListener("blur", render);
+  render();
+  setInterval(render, 30000);                                   // turns over by itself at midnight Monday
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+})();
+</script>
+</body>
+</html>
