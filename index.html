@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#eceef2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1014" media="(prefers-color-scheme: dark)">
 <style>
-:root{ /* one phone column in the system font: a poster-size week letter over one week strip; thin bars are fixed shifts, round tokens are the slots that rotate */
+:root{ /* one phone column in the system font: a sentence naming the week with a poster-size letter, over one week strip; thin bars are fixed shifts, round tokens are the slots that rotate */
   --paper:#eceef2;--card:#f9fafb;--ink:#12151a;--muted:#626a78;--line:#d2d7df;
   --whit:#2f62e6;--whit-on:#fff;--sam:#cf6f00;--sam-on:#1c1200;--tate:#b83f97;--tate-on:#fff;--cullen:#00805e;--cullen-on:#fff;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Helvetica Neue",Helvetica,Arial,sans-serif}
@@ -40,15 +40,18 @@ button,input{font:inherit;color:inherit;touch-action:manipulation}
 </header>
 
 <style>
-.week{display:flex;align-items:flex-end;gap:16px;min-height:calc(clamp(9rem,46vw,12.5rem)*.74)}
-h1{margin:0;min-width:.62em;font:800 clamp(9rem,46vw,12.5rem)/.74 var(--font);letter-spacing:-.04em}
-.week p{margin:0 0 4px;display:grid;gap:5px}
-.week .lbl{font:400 13px/1.2 var(--font);color:var(--muted)}
-.week #range{font:600 17px/1.2 var(--font);letter-spacing:-.01em}
+.week{display:grid;gap:8px}
+.week [hidden]{display:none}
+h1{margin:0;display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:12px;font-weight:inherit}
+h1 .lead{grid-column:1/-1;margin-bottom:12px;font:600 22px/1.2 var(--font);letter-spacing:-.01em}
+h1 .big{min-width:.62em;font:800 clamp(9rem,46vw,12.5rem)/.74 var(--font);letter-spacing:-.04em}
+h1 .tail{font:700 34px/1 var(--font);letter-spacing:-.02em}
+.week .range{margin:0;font:400 15px/1.2 var(--font);color:var(--muted)}
+.week .range:empty{display:none}
 </style>
 <section class="week" aria-live="polite">
-  <h1 id="letter" hidden></h1>
-  <p><span class="lbl" id="lbl">This week</span><span id="range"></span></p>
+  <h1><span class="lead" id="lead">This week</span> <span class="big" id="letter" hidden></span> <span class="tail" id="tail" hidden>week</span></h1>
+  <p class="range" id="range"></p>
 </section>
 
 <style>
@@ -166,9 +169,11 @@ const Studio = (() => {
     if ($("date") !== document.activeElement) $("date").value = S.iso(at);
     if (sig === shown) return;
     shown = sig;
-    $("letter").textContent = w.letter; $("letter").hidden = !w.started; $("letter").setAttribute("aria-label", "Week " + w.letter);
-    $("lbl").textContent = w.current ? "This week" : "Week of";
-    $("range").textContent = w.range;
+    // Reads as a sentence: "This week is an A week", or "Jan 11 – 17 is a C week" for another week.
+    const which = w.current ? "This week" : w.range;
+    $("lead").textContent = w.started ? which + (w.letter === "A" ? " is an" : " is a") : (w.current ? "This week" : "Week of " + w.range);
+    $("letter").textContent = w.letter; $("letter").hidden = !w.started; $("tail").hidden = !w.started;
+    $("range").textContent = w.current ? w.range : "";
     $("back").hidden = w.current;
     const wk = $("wk"); wk.textContent = "";
     wk.append(el("span", "lab"));                                 // row 1: the dates
